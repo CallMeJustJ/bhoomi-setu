@@ -1,0 +1,3442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Farm Dashboard - Pump Control</title>
+
+  <style>
+    :root{
+      --blue1:#2b7fc0;
+      --blue2:#1f5f94;
+      --glass: rgba(255,255,255,0.12);
+      --card: rgba(255,255,255,0.92);
+      --border: rgba(255,255,255,0.25);
+      --shadow: 0 18px 40px rgba(0,0,0,0.35);
+
+      --text:#0b1d2a;
+      --muted:#5a6b77;
+
+      --green:#22c55e;
+      --red:#ef4444;
+      --blue:#3b82f6;
+      --yellow:#f59e0b;
+      --purple:#8b5cf6;
+      --orange:#f97316;
+
+      --radius:22px;
+    }
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body{
+      min-height:100vh;
+      padding:22px;
+
+      /* Farm tinted background */
+      background:
+        linear-gradient(180deg, rgba(10,40,60,0.72), rgba(10,40,60,0.55)),
+        url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1800&q=60");
+      background-size:cover;
+      background-position:center;
+    }
+
+    /* BHOOMI-SETU TITLE - UPDATED TO YELLOW-BLUE GRADIENT */
+    .main-title {
+      text-align: center;
+      margin-bottom: 30px;
+      width: 100%;
+      animation: fadeInDown 1s ease-out;
+    }
+
+    .main-title h1 {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: white;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      letter-spacing: 2px;
+      margin: 0;
+      padding: 10px 0;
+      background: linear-gradient(135deg, #f59e0b, #3b82f6); /* YELLOW-BLUE GRADIENT */
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+
+    .main-title h1::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 4px;
+      background: linear-gradient(90deg, #f59e0b, #3b82f6); /* YELLOW-BLUE GRADIENT */
+      border-radius: 2px;
+    }
+
+    .main-title .subtitle {
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* App Container */
+    .app{
+      width:420px;
+      max-width:95vw;
+      border-radius:28px;
+      overflow:hidden;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(16px);
+      border:1px solid rgba(255,255,255,0.18);
+      box-shadow: var(--shadow);
+      margin: 0 auto;
+      display: block;
+    }
+
+    /* Top Bar */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 16px;
+      color:white;
+      background: rgba(0,0,0,0.22);
+    }
+
+    .topbar .title{
+      font-weight:900;
+      letter-spacing:0.6px;
+      opacity:0.95;
+    }
+
+    .chip{
+      padding:4px 9px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.18);
+      border:1px solid rgba(255,255,255,0.18);
+      font-size:12px;
+      font-weight:700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip:hover{
+      background: rgba(255,255,255,0.25);
+    }
+
+    .content{
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+    }
+
+    /* Animation for title */
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ============ FIXED WEATHER CARD ============ */
+    .weather-card{
+      background: linear-gradient(135deg, var(--blue1), var(--blue2));
+      color:white;
+      border-radius:26px;
+      padding:20px;
+      position:relative;
+      overflow:hidden;
+      box-shadow: 0 16px 28px rgba(0,0,0,0.24);
+      min-height: 280px;
+    }
+
+    .weather-card::after{
+      content:"";
+      position:absolute;
+      top:-180px;
+      right:-180px;
+      width:380px;
+      height:380px;
+      background: rgba(255,255,255,0.08);
+      transform: rotate(30deg);
+      border-radius:60px;
+      z-index: 1;
+    }
+
+    .weather-top{
+      position:relative;
+      z-index: 2;
+      display:flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      gap: 15px;
+    }
+
+    .weather-left {
+      flex: 1;
+    }
+
+    .place{
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      line-height: 1.2;
+      letter-spacing: -0.5px;
+    }
+
+    .temp{
+      font-size: 72px;
+      font-weight: 1000;
+      line-height: 1;
+      letter-spacing: -3px;
+      margin-bottom: 4px;
+    }
+
+    .weather-right {
+      text-align: right;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .mainIcon{
+      font-size: 36px;
+      display: block;
+      margin-bottom: 5px;
+      line-height: 1;
+    }
+
+    .weather-alert{
+      font-size: 16px;
+      font-weight: 600;
+      opacity: 0.95;
+      max-width: 160px;
+      line-height: 1.3;
+      background: rgba(0,0,0,0.1);
+      padding: 6px 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .hourly-section {
+      position: relative;
+      z-index: 2;
+      margin-top: 15px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 12px 15px;
+      backdrop-filter: blur(10px);
+    }
+
+    .hourly-title {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-bottom: 10px;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .hourly{
+      display:flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hour{
+      flex: 1;
+      text-align:center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hour .t{
+      font-size: 12px;
+      font-weight: 700;
+      opacity:0.9;
+    }
+
+    .hour .icon{
+      font-size: 20px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hour .deg{
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .updated{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      text-align:center;
+      font-size:12px;
+      opacity:0.85;
+      font-weight: 500;
+    }
+
+    .gps-fallback {
+      display: block;
+      margin: 10px auto 0;
+      padding: 8px 16px;
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      z-index: 2;
+    }
+    .gps-fallback:hover {
+      background: rgba(255,255,255,0.25);
+    }
+
+    /* Info boxes */
+    .info-row{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+    }
+
+    .info-card{
+      background: var(--card);
+      border-radius:18px;
+      padding:12px 10px;
+      text-align:center;
+      box-shadow: 0 10px 18px rgba(0,0,0,0.14);
+      border:1px solid rgba(0,0,0,0.08);
+      color:var(--text);
+      min-height: 75px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .info-card .label{
+      font-size:13px;
+      color:var(--muted);
+      font-weight:800;
+      letter-spacing:0.3px;
+      margin-bottom: 4px;
+    }
+
+    .info-card .value{
+      font-size:18px;
+      font-weight:950;
+      line-height: 1.2;
+    }
+
+    /* 7-Day Forecast */
+    .forecast-week {
+      background: var(--card);
+      border-radius:22px;
+      padding:16px;
+      box-shadow: 0 12px 20px rgba(0,0,0,0.16);
+      border:1px solid rgba(0,0,0,0.08);
+    }
+
+    .forecast-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .forecast-header h2 {
+      font-size:18px;
+      font-weight:950;
+      letter-spacing:1px;
+      color:#0d2b3a;
+    }
+
+    .forecast-days {
+      display: flex;
+      overflow-x: auto;
+      gap: 12px;
+      padding-bottom: 8px;
+    }
+
+    .forecast-day {
+      flex: 0 0 auto;
+      text-align: center;
+      min-width: 70px;
+      padding: 10px 8px;
+      background: rgba(15,23,42,0.04);
+      border-radius: 16px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .forecast-day .day {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .forecast-day .icon {
+      font-size: 22px;
+      margin-bottom: 6px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .forecast-day .temp-range {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .forecast-day .high {
+      color: #ef4444;
+    }
+
+    .forecast-day .low {
+      color: #2b7fc0;
+    }
+
+    /* PUMP CONTROL SECTIONS */
+    .pump-control {
+      background: var(--card);
+      border-radius:22px;
+      padding:18px;
+      box-shadow: 0 12px 20px rgba(0,0,0,0.16);
+      border:1px solid rgba(0,0,0,0.08);
+    }
+
+    .pump-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .pump-header h2 {
+      font-size: 20px;
+      font-weight: 950;
+      color: #0d2b3a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pump-header .icon {
+      font-size: 22px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+    }
+
+    .water-pump .icon {
+      background: rgba(59, 130, 246, 0.15);
+      color: #3b82f6;
+    }
+
+    .fert-pump .icon {
+      background: rgba(34, 197, 94, 0.15);
+      color: #22c55e;
+    }
+
+    .pump-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(15,23,42,0.06);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .status-dot.active { 
+      background: var(--green); 
+      animation: pulse 1.5s infinite; 
+    }
+    .status-dot.idle { background: var(--muted); }
+    .status-dot.stopped { background: var(--red); }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    /* Pump Control Buttons */
+    .pump-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .pump-btn {
+      flex: 1;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .pump-btn:active {
+      transform: scale(0.98);
+    }
+
+    .pump-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      border: 2px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .start-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      box-shadow: 0 8px 16px rgba(34, 197, 94, 0.25);
+    }
+
+    .stop-btn {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      border: 2px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .stop-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      box-shadow: 0 8px 16px rgba(239, 68, 68, 0.25);
+    }
+
+    /* Timer Display */
+    .timer-display {
+      background: rgba(15,23,42,0.05);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      margin: 15px 0;
+      border: 2px solid rgba(0,0,0,0.06);
+    }
+
+    .timer-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .timer-value {
+      font-size: 42px;
+      font-weight: 1000;
+      color: #0d2b3a;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-running {
+      background: linear-gradient(135deg, rgba(34,197,94,0.08), rgba(34,197,94,0.04));
+      border-color: rgba(34,197,94,0.2);
+      animation: pulse-bg 2s infinite;
+    }
+
+    @keyframes pulse-bg {
+      0% { border-color: rgba(34,197,94,0.2); }
+      50% { border-color: rgba(34,197,94,0.4); }
+      100% { border-color: rgba(34,197,94,0.2); }
+    }
+
+    .timer-stopped {
+      background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.04));
+      border-color: rgba(239,68,68,0.2);
+    }
+
+    /* Timer Controls */
+    .timer-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    .timer-adjust-btn {
+      padding: 8px 16px;
+      background: rgba(15,23,42,0.08);
+      border: 1px solid rgba(0,0,0,0.1);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .timer-adjust-btn:hover {
+      background: rgba(15,23,42,0.12);
+    }
+
+    .timer-presets {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      padding: 6px 12px;
+      background: rgba(15,23,42,0.05);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-btn:hover {
+      background: rgba(15,23,42,0.1);
+    }
+
+    .preset-btn.active {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+
+    /* pH Sensor */
+    .ph-sensor {
+      background: var(--card);
+      border-radius:22px;
+      padding:16px;
+      box-shadow: 0 12px 20px rgba(0,0,0,0.16);
+      border:1px solid rgba(0,0,0,0.08);
+    }
+
+    .ph-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .ph-header h2 {
+      font-size:18px;
+      font-weight:950;
+      letter-spacing:1px;
+      color:#0d2b3a;
+    }
+
+    .ph-refresh {
+      background: rgba(15,23,42,0.06);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ph-refresh:hover {
+      background: rgba(15,23,42,0.12);
+    }
+
+    .ph-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .ph-value-container {
+      text-align: center;
+      flex: 1;
+    }
+
+    .ph-value {
+      font-size: 64px;
+      font-weight: 1000;
+      line-height: 1;
+      letter-spacing: -3px;
+      color: #0d2b3a;
+      margin-bottom: 4px;
+    }
+
+    .ph-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .ph-status {
+      background: rgba(15,23,42,0.06);
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0d2b3a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ph-status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .ph-status-dot.acidic { background: #ef4444; }
+    .ph-status-dot.neutral { background: #22c55e; }
+    .ph-status-dot.alkaline { background: #3b82f6; }
+
+    .ph-scale {
+      background: rgba(15,23,42,0.04);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 10px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .ph-scale-bar {
+      height: 24px;
+      background: linear-gradient(to right, 
+        #ef4444 0%, 
+        #f97316 16.6%, 
+        #eab308 33.3%, 
+        #84cc16 50%, 
+        #22c55e 66.6%, 
+        #0ea5e9 83.3%, 
+        #3b82f6 100%);
+      border-radius: 12px;
+      position: relative;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .ph-indicator {
+      position: absolute;
+      top: -6px;
+      width: 4px;
+      height: 36px;
+      background: #0d2b3a;
+      border-radius: 2px;
+      transform: translateX(-50%);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      z-index: 2;
+    }
+
+    .ph-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .ph-legend {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .ph-legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ph-legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .ph-legend-color.acidic { background: #ef4444; }
+    .ph-legend-color.neutral { background: #22c55e; }
+    .ph-legend-color.alkaline { background: #3b82f6; }
+
+    .ph-data-info {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 12px;
+      font-weight: 600;
+    }
+
+    /* RESOURCE DIAL SECTIONS */
+    .resource-section {
+      background: var(--card);
+      border-radius:22px;
+      padding:18px;
+      box-shadow: 0 12px 20px rgba(0,0,0,0.16);
+      border:1px solid rgba(0,0,0,0.08);
+    }
+
+    .resource-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .resource-header h2 {
+      font-size: 20px;
+      font-weight: 950;
+      color: #0d2b3a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .resource-header .icon {
+      font-size: 22px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+    }
+
+    .water-resource .icon {
+      background: rgba(59, 130, 246, 0.15);
+      color: #3b82f6;
+    }
+
+    .fert-resource .icon {
+      background: rgba(34, 197, 94, 0.15);
+      color: #22c55e;
+    }
+
+    .resource-level {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(15,23,42,0.06);
+    }
+
+    .level-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .level-dot.good { background: var(--green); }
+    .level-dot.low { background: var(--yellow); }
+    .level-dot.critical { background: var(--red); animation: pulse 1.5s infinite; }
+
+    /* CLEAN DIAL CONTAINER */
+    .dial-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 10px 0 20px;
+      position: relative;
+    }
+
+    .dial-wrapper {
+      position: relative;
+      width: 160px;
+      height: 160px;
+      margin-bottom: 15px;
+    }
+
+    .dial-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .dial-background {
+      fill: none;
+      stroke: rgba(15,23,42,0.08);
+      stroke-width: 12;
+      stroke-linecap: round;
+    }
+
+    .dial-progress {
+      fill: none;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 50% 50%;
+    }
+
+    .dial-water {
+      stroke: #3b82f6;
+    }
+
+    .dial-fert {
+      stroke: #22c55e;
+    }
+
+    .dial-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: 100%;
+    }
+
+    .dial-value {
+      font-size: 36px;
+      font-weight: 1000;
+      line-height: 1;
+      color: #0d2b3a;
+      margin-bottom: 4px;
+    }
+
+    .dial-percentage {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .dial-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    /* Resource Details Grid */
+    .resource-details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .resource-detail {
+      text-align: center;
+      padding: 12px;
+      background: rgba(15,23,42,0.03);
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,0.04);
+    }
+
+    .resource-detail-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    .resource-detail-value {
+      font-size: 18px;
+      font-weight: 900;
+      color: #0d2b3a;
+    }
+
+    .resource-detail-unit {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 2px;
+    }
+
+    /* Action Buttons */
+    .resource-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .action-btn.primary {
+      background: rgba(15,23,42,0.08);
+      color: var(--text);
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .action-btn.primary:hover {
+      background: rgba(15,23,42,0.12);
+    }
+
+    .action-btn.refill {
+      background: linear-gradient(135deg, rgba(34,197,94,0.1), rgba(34,197,94,0.05));
+      color: #16a34a;
+      border: 1px solid rgba(34,197,94,0.2);
+    }
+
+    .action-btn.refill:hover {
+      background: linear-gradient(135deg, rgba(34,197,94,0.15), rgba(34,197,94,0.08));
+    }
+
+    .action-btn.refill.water {
+      background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(59,130,246,0.05));
+      color: #2563eb;
+      border: 1px solid rgba(59,130,246,0.2);
+    }
+
+    .action-btn.refill.water:hover {
+      background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(59,130,246,0.08));
+    }
+
+    /* ============ FIXED CROP GUIDE STYLES ============ */
+    /* CROP PAGE SPECIFIC STYLES */
+    .crops-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+    }
+
+    .crops-header {
+      background: linear-gradient(135deg, var(--green), #16a34a);
+      color: white;
+      border-radius: 26px;
+      padding: 20px;
+      margin-bottom: 10px;
+      text-align: center;
+      box-shadow: 0 16px 28px rgba(0,0,0,0.24);
+      position: relative;
+      z-index: 2;
+    }
+
+    .crops-header h1 {
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+
+    .crops-header p {
+      font-size: 14px;
+      opacity: 0.9;
+      line-height: 1.4;
+    }
+
+    .crop-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 12px 20px rgba(0,0,0,0.16);
+      border: 1px solid rgba(0,0,0,0.08);
+      transition: transform 0.3s, box-shadow 0.3s;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    .crop-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 28px rgba(0,0,0,0.2);
+    }
+
+    /* Selected crop style */
+    .crop-card.selected {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(255, 255, 255, 0.92));
+      border: 2px solid #3b82f6;
+      box-shadow: 0 16px 28px rgba(59, 130, 246, 0.3);
+    }
+
+    .crop-card.selected .crop-name {
+      color: #1e40af;
+    }
+
+    .crop-card.selected::after {
+      content: '✓ SELECTED';
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #3b82f6;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      z-index: 3;
+    }
+
+    .crop-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .crop-name {
+      font-size: 20px;
+      font-weight: 950;
+      color: #0d2b3a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .crop-icon {
+      font-size: 22px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(34, 197, 94, 0.15);
+      flex-shrink: 0;
+    }
+
+    .crop-season {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .summer { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .winter { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+    .year-round { background: rgba(34, 197, 94, 0.1); color: #22c55e; }
+
+    .crop-requirements {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .requirement {
+      background: rgba(15,23,42,0.04);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 80px;
+    }
+
+    .requirement-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+
+    .requirement-value {
+      font-size: 18px;
+      font-weight: 900;
+      color: #0d2b3a;
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+
+    .requirement-range {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .pump-schedule {
+      background: linear-gradient(135deg, rgba(15,23,42,0.05), rgba(15,23,42,0.02));
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 12px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .schedule-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.2;
+    }
+
+    .schedule-items {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .schedule-item {
+      background: rgba(255,255,255,0.7);
+      border-radius: 14px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 60px;
+    }
+
+    .schedule-item-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+
+    .schedule-item-value {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0d2b3a;
+      line-height: 1.2;
+    }
+
+    .schedule-note {
+      font-size: 11px;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 8px;
+      text-align: center;
+      line-height: 1.3;
+      padding: 0 4px;
+    }
+
+    .crop-status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .optimal { background: rgba(34, 197, 94, 0.1); color: #16a34a; }
+    .warning { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .critical { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    /* CROP SELECTION ACTION BUTTON */
+    .select-crop-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #f59e0b, #eab308);
+      color: white;
+      border: none;
+      border-radius: 18px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 10px;
+      text-decoration: none;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .select-crop-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(245, 158, 11, 0.3);
+    }
+
+    /* BACK TO DASHBOARD BUTTON */
+    .back-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--blue), #2563eb);
+      color: white;
+      border: none;
+      border-radius: 18px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 10px;
+      text-decoration: none;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .back-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
+    }
+
+    /* Scrollbar styling */
+    .forecast-days::-webkit-scrollbar,
+    .content::-webkit-scrollbar {
+      height: 4px;
+      width: 4px;
+    }
+    
+    .forecast-days::-webkit-scrollbar-track,
+    .content::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.05);
+      border-radius: 10px;
+    }
+    
+    .forecast-days::-webkit-scrollbar-thumb,
+    .content::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+    }
+
+    /* Page visibility */
+    .page {
+      display: none;
+    }
+    
+    .page.active {
+      display: block;
+    }
+
+    /* Crop Recommendations Button */
+    .crop-recommendations-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, var(--green), #16a34a);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 1000;
+      transition: all 0.3s;
+    }
+
+    .crop-recommendations-btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 25px rgba(0,0,0,0.4);
+    }
+
+    /* Loading state */
+    .loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .loading-dots:after {
+      content: '.';
+      animation: dots 1.5s steps(5, end) infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: '.'; }
+      40% { content: '..'; }
+      60%, 100% { content: '...'; }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- BHOOMI-SETU TITLE WITH YELLOW-BLUE GRADIENT -->
+  <div class="main-title">
+    <h1>BHOOMI-SETU</h1>
+    <div class="subtitle">Barns Health Observation Operation Moisture Information Storage Environment Timing Use</div>
+  </div>
+
+  <!-- FLOATING CROP RECOMMENDATIONS BUTTON -->
+  <button class="crop-recommendations-btn" id="cropRecommendationsBtn">
+    🌱 Crop Guide
+  </button>
+
+  <!-- DASHBOARD PAGE -->
+  <div class="app page active" id="dashboardPage">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <span class="chip" id="cropGuideBtn">🌱 Crop Guide</span>
+      <div class="title">SMART FARM DASHBOARD</div>
+      <span class="chip">📶 🔋</span>
+    </div>
+
+    <div class="content">
+      <!-- FIXED WEATHER CARD -->
+      <div class="weather-card">
+        <div class="weather-top">
+          <div class="weather-left">
+            <div class="place" id="city">Detecting Location...</div>
+            <div class="temp"><span id="temp">--</span>°</div>
+          </div>
+          <div class="weather-right">
+            <span class="mainIcon" id="mainIcon">☀️</span>
+            <div class="weather-alert" id="alert">Loading weather...</div>
+          </div>
+        </div>
+        
+        <div class="hourly-section">
+          <div class="hourly-title">NEXT 6 HOURS</div>
+          <div class="hourly" id="hourly"></div>
+        </div>
+        
+        <div class="updated" id="updatedAt">Getting live data...</div>
+        <button class="gps-fallback" id="gpsFallback">Use Default Location</button>
+      </div>
+
+      <!-- INFO BOXES -->
+      <div class="info-row">
+        <div class="info-card">
+          <div class="label">HUMIDITY</div>
+          <div class="value" id="humidity">--%</div>
+        </div>
+        <div class="info-card">
+          <div class="label">RAINING</div>
+          <div class="value" id="raining">--</div>
+        </div>
+        <div class="info-card">
+          <div class="label">MOISTURE</div>
+          <div class="value" id="moisture">Moderate</div>
+        </div>
+      </div>
+
+      <!-- 7-DAY FORECAST -->
+      <div class="forecast-week">
+        <div class="forecast-header">
+          <h2>7-DAY FORECAST</h2>
+          <span id="forecastLocation" style="font-size: 12px; color: var(--muted); font-weight: 600;">Loading...</span>
+        </div>
+        <div class="forecast-days" id="forecastDays"></div>
+      </div>
+
+      <!-- WATER PUMP CONTROL -->
+      <div class="pump-control water-pump">
+        <div class="pump-header">
+          <h2><span class="icon">💧</span> WATER PUMP</h2>
+          <div class="pump-status">
+            <span class="status-dot idle" id="waterPumpStatusDot"></span>
+            <span id="waterPumpStatus">IDLE</span>
+          </div>
+        </div>
+        
+        <div class="timer-display" id="waterTimerDisplay">
+          <div class="timer-label">Timer</div>
+          <div class="timer-value" id="waterTimerValue">10:00</div>
+        </div>
+        
+        <div class="pump-controls">
+          <button class="pump-btn stop-btn" id="waterStopBtn" disabled>STOP</button>
+          <button class="pump-btn start-btn" id="waterStartBtn">START</button>
+        </div>
+        
+        <div class="timer-controls">
+          <button class="timer-adjust-btn" id="waterMinusBtn">-1 MIN</button>
+          <button class="timer-adjust-btn" id="waterPlusBtn">+1 MIN</button>
+        </div>
+        
+        <div class="timer-presets">
+          <button class="preset-btn" data-minutes="5">5 MIN</button>
+          <button class="preset-btn" data-minutes="10">10 MIN</button>
+          <button class="preset-btn" data-minutes="15">15 MIN</button>
+          <button class="preset-btn" data-minutes="30">30 MIN</button>
+        </div>
+      </div>
+
+      <!-- FERTILIZER PUMP CONTROL -->
+      <div class="pump-control fert-pump">
+        <div class="pump-header">
+          <h2><span class="icon">🌱</span> FERTILIZER PUMP</h2>
+          <div class="pump-status">
+            <span class="status-dot idle" id="fertPumpStatusDot"></span>
+            <span id="fertPumpStatus">IDLE</span>
+          </div>
+        </div>
+        
+        <div class="timer-display" id="fertTimerDisplay">
+          <div class="timer-label">Timer</div>
+          <div class="timer-value" id="fertTimerValue">07:00</div>
+        </div>
+        
+        <div class="pump-controls">
+          <button class="pump-btn stop-btn" id="fertStopBtn" disabled>STOP</button>
+          <button class="pump-btn start-btn" id="fertStartBtn">START</button>
+        </div>
+        
+        <div class="timer-controls">
+          <button class="timer-adjust-btn" id="fertMinusBtn">-1 MIN</button>
+          <button class="timer-adjust-btn" id="fertPlusBtn">+1 MIN</button>
+        </div>
+        
+        <div class="timer-presets">
+          <button class="preset-btn" data-minutes="3">3 MIN</button>
+          <button class="preset-btn" data-minutes="5">5 MIN</button>
+          <button class="preset-btn" data-minutes="7">7 MIN</button>
+          <button class="preset-btn" data-minutes="10">10 MIN</button>
+        </div>
+      </div>
+
+      <!-- pH SENSOR DISPLAY -->
+      <div class="ph-sensor">
+        <div class="ph-header">
+          <h2>SOIL pH SENSOR</h2>
+          <button class="ph-refresh" id="phRefresh">⟳ REFRESH</button>
+        </div>
+        
+        <div class="ph-display">
+          <div class="ph-value-container">
+            <div class="ph-value" id="phValue">7.2</div>
+            <div class="ph-label">pH Level</div>
+          </div>
+          
+          <div class="ph-status">
+            <span class="ph-status-dot" id="phStatusDot"></span>
+            <span id="phStatus">Neutral</span>
+          </div>
+        </div>
+        
+        <div class="ph-scale">
+          <div class="ph-scale-bar">
+            <div class="ph-indicator" id="phIndicator" style="left: 72%;"></div>
+          </div>
+          <div class="ph-labels">
+            <span>0</span>
+            <span>2</span>
+            <span>4</span>
+            <span>6</span>
+            <span>7</span>
+            <span>8</span>
+            <span>10</span>
+            <span>12</span>
+            <span>14</span>
+          </div>
+          
+          <div class="ph-legend">
+            <div class="ph-legend-item">
+              <div class="ph-legend-color acidic"></div>
+              <div class="ph-legend-label">Acidic</div>
+            </div>
+            <div class="ph-legend-item">
+              <div class="ph-legend-color neutral"></div>
+              <div class="ph-legend-label">Neutral</div>
+            </div>
+            <div class="ph-legend-item">
+              <div class="ph-legend-color alkaline"></div>
+              <div class="ph-legend-label">Alkaline</div>
+            </div>
+          </div>
+          
+          <div class="ph-data-info" id="phDataInfo">
+            Last updated: <span id="phLastUpdated">Just now</span> • Source: <span id="phSource">Sensor Simulation</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- WATER RESOURCE DIAL -->
+      <div class="resource-section water-resource">
+        <div class="resource-header">
+          <h2><span class="icon">💧</span> WATER RESERVOIR</h2>
+          <div class="resource-level">
+            <span class="level-dot good" id="waterLevelDot"></span>
+            <span id="waterLevelStatus">GOOD</span>
+          </div>
+        </div>
+        
+        <div class="dial-container">
+          <div class="dial-wrapper">
+            <svg class="dial-svg" viewBox="0 0 160 160">
+              <circle class="dial-background" cx="80" cy="80" r="70" />
+              <circle class="dial-progress dial-water" id="waterDialCircle" 
+                      cx="80" cy="80" r="70" 
+                      stroke-dasharray="439.8" 
+                      stroke-dashoffset="0" />
+            </svg>
+            <div class="dial-center">
+              <div class="dial-value" id="waterDialValue">75%</div>
+              <div class="dial-percentage" id="waterDialPercentage">75 Liters</div>
+              <div class="dial-label">Remaining</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="resource-details">
+          <div class="resource-detail">
+            <div class="resource-detail-label">Capacity</div>
+            <div class="resource-detail-value">100<span class="resource-detail-unit">L</span></div>
+          </div>
+          <div class="resource-detail">
+            <div class="resource-detail-label">Used Today</div>
+            <div class="resource-detail-value">25<span class="resource-detail-unit">L</span></div>
+          </div>
+          <div class="resource-detail">
+            <div class="resource-detail-label">Last Refill</div>
+            <div class="resource-detail-value">2<span class="resource-detail-unit">d ago</span></div>
+          </div>
+        </div>
+        
+        <div class="resource-actions">
+          <button class="action-btn primary" id="waterDetailsBtn">
+            <span>📊 Details</span>
+          </button>
+          <button class="action-btn refill water" id="waterRefillBtn">
+            <span>🔄 Refill</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FERTILIZER RESOURCE DIAL -->
+      <div class="resource-section fert-resource">
+        <div class="resource-header">
+          <h2><span class="icon">🌱</span> FERTILIZER TANK</h2>
+          <div class="resource-level">
+            <span class="level-dot good" id="fertLevelDot"></span>
+            <span id="fertLevelStatus">GOOD</span>
+          </div>
+        </div>
+        
+        <div class="dial-container">
+          <div class="dial-wrapper">
+            <svg class="dial-svg" viewBox="0 0 160 160">
+              <circle class="dial-background" cx="80" cy="80" r="70" />
+              <circle class="dial-progress dial-fert" id="fertDialCircle" 
+                      cx="80" cy="80" r="70" 
+                      stroke-dasharray="439.8" 
+                      stroke-dashoffset="0" />
+            </svg>
+            <div class="dial-center">
+              <div class="dial-value" id="fertDialValue">60%</div>
+              <div class="dial-percentage" id="fertDialPercentage">60 Liters</div>
+              <div class="dial-label">Remaining</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="resource-details">
+          <div class="resource-detail">
+            <div class="resource-detail-label">Capacity</div>
+            <div class="resource-detail-value">100<span class="resource-detail-unit">L</span></div>
+          </div>
+          <div class="resource-detail">
+            <div class="resource-detail-label">Used Today</div>
+            <div class="resource-detail-value">40<span class="resource-detail-unit">L</span></div>
+          </div>
+          <div class="resource-detail">
+            <div class="resource-detail-label">Last Refill</div>
+            <div class="resource-detail-value">3<span class="resource-detail-unit">d ago</span></div>
+          </div>
+        </div>
+        
+        <div class="resource-actions">
+          <button class="action-btn primary" id="fertDetailsBtn">
+            <span>📊 Details</span>
+          </button>
+          <button class="action-btn refill" id="fertRefillBtn">
+            <span>🔄 Refill</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CROP RECOMMENDATIONS PAGE -->
+  <div class="app page" id="cropPage">
+    
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <span class="chip" id="backToDashboardBtn">◀ Back</span>
+      <div class="title">CROP GUIDE</div>
+      <span class="chip">🌱</span>
+    </div>
+
+    <div class="content">
+      <div class="crops-container">
+        
+        <div class="crops-header">
+          <h1>Crop Recommendations</h1>
+          <p>Select a crop to auto-configure pump timers and pH settings</p>
+        </div>
+
+        <!-- TOMATO -->
+        <div class="crop-card" data-crop="tomato" 
+             data-water-timer="15" 
+             data-fert-timer="10" 
+             data-ph="6.5"
+             data-fert-preset="7">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🍅</span>
+              Tomato
+            </div>
+            <span class="crop-season summer">Summer</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">20-30°C</div>
+              <div class="requirement-range">Optimal: 25°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">6.0-6.8</div>
+              <div class="requirement-range">Slightly Acidic</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">60-70%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Matches conditions</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">15 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">10 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.5</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 3 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Increase watering during fruiting stage</div>
+          </div>
+          <button class="select-crop-btn" data-crop="tomato">Select Tomato Settings</button>
+        </div>
+
+        <!-- LETTUCE -->
+        <div class="crop-card" data-crop="lettuce" 
+             data-water-timer="10" 
+             data-fert-timer="5" 
+             data-ph="6.5"
+             data-fert-preset="5">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🥬</span>
+              Lettuce
+            </div>
+            <span class="crop-season year-round">Year-round</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">15-20°C</div>
+              <div class="requirement-range">Optimal: 18°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">6.0-7.0</div>
+              <div class="requirement-range">Neutral</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">70-80%</div>
+              <div class="requirement-range">High</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Good match</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">10 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">5 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.5</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Daily/Weekly</div>
+              </div>
+            </div>
+            <div class="schedule-note">Keep soil consistently moist</div>
+          </div>
+          <button class="select-crop-btn" data-crop="lettuce">Select Lettuce Settings</button>
+        </div>
+
+        <!-- BELL PEPPER -->
+        <div class="crop-card" data-crop="bellpepper" 
+             data-water-timer="12" 
+             data-fert-timer="8" 
+             data-ph="6.4"
+             data-fert-preset="7">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🫑</span>
+              Bell Pepper
+            </div>
+            <span class="crop-season summer">Summer</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">21-29°C</div>
+              <div class="requirement-range">Optimal: 25°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">6.0-6.8</div>
+              <div class="requirement-range">Slightly Acidic</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">50-70%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Good conditions</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">12 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">8 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.4</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 10 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Reduce water during fruit set</div>
+          </div>
+          <button class="select-crop-btn" data-crop="bellpepper">Select Bell Pepper Settings</button>
+        </div>
+
+        <!-- CARROT -->
+        <div class="crop-card" data-crop="carrot" 
+             data-water-timer="10" 
+             data-fert-timer="6" 
+             data-ph="6.4"
+             data-fert-preset="5">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🥕</span>
+              Carrot
+            </div>
+            <span class="crop-season year-round">Cool Season</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">15-20°C</div>
+              <div class="requirement-range">Optimal: 18°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">6.0-6.8</div>
+              <div class="requirement-range">Slightly Acidic</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">60-70%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Good match</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">10 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">6 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.4</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 14 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Consistent moisture for straight roots</div>
+          </div>
+          <button class="select-crop-btn" data-crop="carrot">Select Carrot Settings</button>
+        </div>
+
+        <!-- CUCUMBER -->
+        <div class="crop-card" data-crop="cucumber" 
+             data-water-timer="15" 
+             data-fert-timer="10" 
+             data-ph="6.8"
+             data-fert-preset="7">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🥒</span>
+              Cucumber
+            </div>
+            <span class="crop-season summer">Summer</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">24-27°C</div>
+              <div class="requirement-range">Optimal: 25°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">5.5-7.0</div>
+              <div class="requirement-range">Neutral</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">70-90%</div>
+              <div class="requirement-range">High</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Perfect conditions</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">15 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">10 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.8</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 7 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Heavy water consumer</div>
+          </div>
+          <button class="select-crop-btn" data-crop="cucumber">Select Cucumber Settings</button>
+        </div>
+
+        <!-- STRAWBERRY -->
+        <div class="crop-card" data-crop="strawberry" 
+             data-water-timer="8" 
+             data-fert-timer="7" 
+             data-ph="6.0"
+             data-fert-preset="7">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🍓</span>
+              Strawberry
+            </div>
+            <span class="crop-season year-round">Year-round</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">15-25°C</div>
+              <div class="requirement-range">Optimal: 20°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">5.5-6.5</div>
+              <div class="requirement-range">Acidic</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">65-75%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Good match</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">8 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">7 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.0</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 14 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Avoid wetting fruits</div>
+          </div>
+          <button class="select-crop-btn" data-crop="strawberry">Select Strawberry Settings</button>
+        </div>
+
+        <!-- SPINACH -->
+        <div class="crop-card" data-crop="spinach" 
+             data-water-timer="10" 
+             data-fert-timer="5" 
+             data-ph="7.0"
+             data-fert-preset="5">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🥬</span>
+              Spinach
+            </div>
+            <span class="crop-season winter">Cool Season</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">10-20°C</div>
+              <div class="requirement-range">Optimal: 15°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">6.5-7.5</div>
+              <div class="requirement-range">Neutral</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">60-70%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status warning">Cool needed</span>
+              </div>
+              <div class="requirement-range">Needs cooler temps</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">10 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">5 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">7.0</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 10 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Keep soil evenly moist</div>
+          </div>
+          <button class="select-crop-btn" data-crop="spinach">Select Spinach Settings</button>
+        </div>
+
+        <!-- CORN -->
+        <div class="crop-card" data-crop="corn" 
+             data-water-timer="20" 
+             data-fert-timer="12" 
+             data-ph="6.9"
+             data-fert-preset="10">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🌽</span>
+              Corn
+            </div>
+            <span class="crop-season summer">Summer</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">21-30°C</div>
+              <div class="requirement-range">Optimal: 27°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">5.8-7.0</div>
+              <div class="requirement-range">Neutral</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">50-70%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Good conditions</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">20 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">12 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.9</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 21 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Deep watering required</div>
+          </div>
+          <button class="select-crop-btn" data-crop="corn">Select Corn Settings</button>
+        </div>
+
+        <!-- BEANS -->
+        <div class="crop-card" data-crop="beans" 
+             data-water-timer="15" 
+             data-fert-timer="8" 
+             data-ph="6.5"
+             data-fert-preset="7">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🫘</span>
+              Beans
+            </div>
+            <span class="crop-season summer">Summer</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">20-27°C</div>
+              <div class="requirement-range">Optimal: 24°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">6.0-7.0</div>
+              <div class="requirement-range">Neutral</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">50-70%</div>
+              <div class="requirement-range">Moderate</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status optimal">Optimal</span>
+              </div>
+              <div class="requirement-range">Perfect match</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">15 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">8 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">6.5</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 14 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Water at soil level</div>
+          </div>
+          <button class="select-crop-btn" data-crop="beans">Select Beans Settings</button>
+        </div>
+
+        <!-- POTATO -->
+        <div class="crop-card" data-crop="potato" 
+             data-water-timer="25" 
+             data-fert-timer="10" 
+             data-ph="5.5"
+             data-fert-preset="10">
+          <div class="crop-header">
+            <div class="crop-name">
+              <span class="crop-icon">🥔</span>
+              Potato
+            </div>
+            <span class="crop-season year-round">Cool Season</span>
+          </div>
+          
+          <div class="crop-requirements">
+            <div class="requirement">
+              <div class="requirement-label">Temperature</div>
+              <div class="requirement-value">15-20°C</div>
+              <div class="requirement-range">Optimal: 18°C</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Soil pH</div>
+              <div class="requirement-value">5.0-6.0</div>
+              <div class="requirement-range">Acidic</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Humidity</div>
+              <div class="requirement-value">70-80%</div>
+              <div class="requirement-range">High</div>
+            </div>
+            <div class="requirement">
+              <div class="requirement-label">Status</div>
+              <div class="requirement-value">
+                <span class="crop-status warning">Needs acid</span>
+              </div>
+              <div class="requirement-range">pH adjustment needed</div>
+            </div>
+          </div>
+          
+          <div class="pump-schedule">
+            <div class="schedule-title">💧 Pump Schedule</div>
+            <div class="schedule-items">
+              <div class="schedule-item">
+                <div class="schedule-item-label">Water Pump</div>
+                <div class="schedule-item-value">25 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Fertilizer</div>
+                <div class="schedule-item-value">10 min</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Optimal pH</div>
+                <div class="schedule-item-value">5.5</div>
+              </div>
+              <div class="schedule-item">
+                <div class="schedule-item-label">Frequency</div>
+                <div class="schedule-item-value">Every 30 days</div>
+              </div>
+            </div>
+            <div class="schedule-note">Deep, infrequent watering</div>
+          </div>
+          <button class="select-crop-btn" data-crop="potato">Select Potato Settings</button>
+        </div>
+
+        <!-- BACK TO DASHBOARD BUTTON -->
+        <button class="back-btn" id="backToDashboardBtn2">
+          ◀ Back to Dashboard
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    console.log("BHOOMI-SETU - Smart Farm Dashboard ✅");
+
+    // ===============================
+    // PAGE NAVIGATION
+    // ===============================
+    const dashboardPage = document.getElementById('dashboardPage');
+    const cropPage = document.getElementById('cropPage');
+    const cropGuideBtn = document.getElementById('cropGuideBtn');
+    const backToDashboardBtn = document.getElementById('backToDashboardBtn');
+    const backToDashboardBtn2 = document.getElementById('backToDashboardBtn2');
+    const cropRecommendationsBtn = document.getElementById('cropRecommendationsBtn');
+
+    // Function to switch pages
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById(pageId).classList.add('active');
+      
+      if (pageId === 'dashboardPage') {
+        cropRecommendationsBtn.style.display = 'flex';
+      } else {
+        cropRecommendationsBtn.style.display = 'none';
+      }
+    }
+
+    // Event listeners for navigation
+    cropGuideBtn.addEventListener('click', () => showPage('cropPage'));
+    backToDashboardBtn.addEventListener('click', () => showPage('dashboardPage'));
+    backToDashboardBtn2.addEventListener('click', () => showPage('dashboardPage'));
+    cropRecommendationsBtn.addEventListener('click', () => showPage('cropPage'));
+
+    // ===============================
+    // CROP SELECTION FUNCTIONALITY
+    // ===============================
+    
+    // Track currently selected crop
+    let selectedCrop = null;
+    
+    // Function to apply crop settings to dashboard
+    function applyCropSettings(cropData) {
+      // Stop any running pumps first
+      if (waterPumpTimer.isRunning) waterPumpTimer.stop();
+      if (fertPumpTimer.isRunning) fertPumpTimer.stop();
+      
+      // Set water pump timer
+      const waterMinutes = parseInt(cropData.waterTimer);
+      waterPumpTimer.setTime(waterMinutes);
+      
+      // Set fertilizer pump timer
+      const fertMinutes = parseInt(cropData.fertTimer);
+      fertPumpTimer.setTime(fertMinutes);
+      
+      // Set pH value
+      const targetPH = parseFloat(cropData.ph);
+      phSensor.updatePhValue(targetPH);
+      
+      // Activate the corresponding preset buttons
+      activatePresetButton(waterPresetBtns, waterMinutes);
+      activatePresetButton(fertPresetBtns, cropData.fertPreset || fertMinutes);
+      
+      // Show confirmation message
+      showNotification(`${cropData.name} settings applied!`);
+      
+      console.log(`Applied ${cropData.name} settings:`, {
+        waterTimer: waterMinutes,
+        fertTimer: fertMinutes,
+        pH: targetPH
+      });
+    }
+    
+    // Helper function to activate preset button
+    function activatePresetButton(buttons, minutes) {
+      buttons.forEach(btn => {
+        btn.classList.remove('active');
+        if (parseInt(btn.dataset.minutes) === minutes) {
+          btn.classList.add('active');
+        }
+      });
+    }
+    
+    // Function to show notification
+    function showNotification(message) {
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        z-index: 9999;
+        font-weight: 700;
+        animation: slideIn 0.3s ease-out;
+      `;
+      
+      // Add animation style
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes slideIn {
+          from { transform: translateX(100%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      notification.textContent = message;
+      document.body.appendChild(notification);
+      
+      // Remove notification after 3 seconds
+      setTimeout(() => {
+        notification.style.animation = 'slideIn 0.3s ease-out reverse';
+        setTimeout(() => {
+          document.body.removeChild(notification);
+          document.head.removeChild(style);
+        }, 300);
+      }, 3000);
+    }
+    
+    // Function to select a crop
+    function selectCrop(cropCard, cropData) {
+      // Remove selected class from all crop cards
+      document.querySelectorAll('.crop-card').forEach(card => {
+        card.classList.remove('selected');
+      });
+      
+      // Add selected class to clicked crop card
+      cropCard.classList.add('selected');
+      
+      // Update selected crop
+      selectedCrop = cropData;
+      
+      // Apply settings if auto-apply is enabled (you could add a toggle for this)
+      applyCropSettings(cropData);
+      
+      // Optionally auto-navigate back to dashboard
+      setTimeout(() => {
+        showPage('dashboardPage');
+      }, 1500);
+    }
+    
+    // Set up crop card click handlers
+    document.addEventListener('DOMContentLoaded', () => {
+      const cropCards = document.querySelectorAll('.crop-card');
+      const selectButtons = document.querySelectorAll('.select-crop-btn');
+      
+      // Add click handlers to crop cards
+      cropCards.forEach(card => {
+        card.addEventListener('click', (e) => {
+          // Don't trigger if clicking on the select button
+          if (e.target.closest('.select-crop-btn')) return;
+          
+          const cropData = {
+            name: card.querySelector('.crop-name').textContent.trim(),
+            waterTimer: card.dataset.waterTimer,
+            fertTimer: card.dataset.fertTimer,
+            ph: card.dataset.ph,
+            fertPreset: card.dataset.fertPreset
+          };
+          
+          selectCrop(card, cropData);
+        });
+      });
+      
+      // Add click handlers to select buttons
+      selectButtons.forEach(button => {
+        button.addEventListener('click', (e) => {
+          e.stopPropagation(); // Prevent card click event
+          
+          const card = button.closest('.crop-card');
+          const cropData = {
+            name: card.querySelector('.crop-name').textContent.trim(),
+            waterTimer: card.dataset.waterTimer,
+            fertTimer: card.dataset.fertTimer,
+            ph: card.dataset.ph,
+            fertPreset: card.dataset.fertPreset
+          };
+          
+          selectCrop(card, cropData);
+        });
+      });
+    });
+
+    // ===============================
+    // FIXED WEATHER SYSTEM
+    // ===============================
+    // Weather elements
+    const cityEl = document.getElementById("city");
+    const tempEl = document.getElementById("temp");
+    const humidityEl = document.getElementById("humidity");
+    const rainingEl = document.getElementById("raining");
+    const hourlyEl = document.getElementById("hourly");
+    const alertEl = document.getElementById("alert");
+    const mainIconEl = document.getElementById("mainIcon");
+    const updatedAtEl = document.getElementById("updatedAt");
+    const gpsFallbackBtn = document.getElementById("gpsFallback");
+    const forecastDaysEl = document.getElementById("forecastDays");
+    const forecastLocationEl = document.getElementById("forecastLocation");
+
+    // Demo weather data for fallback
+    const demoWeatherData = {
+      current: {
+        temp: 22,
+        humidity: 65,
+        rain: 0,
+        weatherCode: 0
+      },
+      hourly: [
+        { time: "12:00", temp: 22, code: 0 },
+        { time: "13:00", temp: 23, code: 0 },
+        { time: "14:00", temp: 24, code: 1 },
+        { time: "15:00", temp: 24, code: 1 },
+        { time: "16:00", temp: 23, code: 2 },
+        { time: "17:00", temp: 22, code: 2 }
+      ],
+      daily: [
+        { day: "Mon", high: 24, low: 18, code: 0 },
+        { day: "Tue", high: 25, low: 19, code: 1 },
+        { day: "Wed", high: 26, low: 20, code: 1 },
+        { day: "Thu", high: 23, low: 17, code: 3 },
+        { day: "Fri", high: 22, low: 16, code: 3 },
+        { day: "Sat", high: 24, low: 18, code: 0 },
+        { day: "Sun", high: 25, low: 19, code: 0 }
+      ]
+    };
+
+    // Weather code to emoji mapping
+    function weatherEmoji(code) {
+      if (code === 0) return "☀️"; // Clear sky
+      if (code === 1) return "🌤️"; // Mainly clear
+      if (code === 2) return "⛅"; // Partly cloudy
+      if (code === 3) return "☁️"; // Overcast
+      if (code >= 45 && code <= 48) return "🌫️"; // Fog
+      if (code >= 51 && code <= 55) return "🌦️"; // Drizzle
+      if (code >= 56 && code <= 57) return "🌨️"; // Freezing drizzle
+      if (code >= 61 && code <= 65) return "🌧️"; // Rain
+      if (code >= 66 && code <= 67) return "🌨️"; // Freezing rain
+      if (code >= 71 && code <= 75) return "❄️"; // Snow
+      if (code >= 77) return "🌨️"; // Snow grains
+      if (code >= 80 && code <= 82) return "🌧️"; // Rain showers
+      if (code >= 85 && code <= 86) return "❄️"; // Snow showers
+      if (code >= 95) return "⛈️"; // Thunderstorm
+      return "🌤️"; // Default
+    }
+
+    // Format time to 12-hour
+    function formatTime(timeStr) {
+      const hour = parseInt(timeStr.split(":")[0]);
+      const period = hour >= 12 ? "PM" : "AM";
+      const hour12 = hour % 12 || 12;
+      return `${hour12}${period}`;
+    }
+
+    // Simplified city name function
+    async function getCityName(lat, lon) {
+      try {
+        // Fallback to approximate region based on coordinates
+        if (Math.abs(lat - 51.5074) < 5 && Math.abs(lon + 0.1278) < 5) return "London, UK";
+        if (Math.abs(lat - 40.7128) < 5 && Math.abs(lon + 74.0060) < 5) return "New York, USA";
+        if (Math.abs(lat - 35.6762) < 5 && Math.abs(lon - 139.6503) < 5) return "Tokyo, Japan";
+        return "Farm Location";
+      } catch (error) {
+        console.log("Geocoding error:", error);
+        return "Farm Location";
+      }
+    }
+
+    // Load weather data
+    async function loadWeather(lat, lon, useDemo = false) {
+      try {
+        if (useDemo) {
+          updateWeatherUI(demoWeatherData, "Demo Farm");
+          console.log("Using demo weather data");
+          return;
+        }
+
+        // Show loading state
+        cityEl.textContent = "Loading...";
+        tempEl.textContent = "--";
+        alertEl.textContent = "Fetching weather...";
+        
+        // Open-Meteo API with correct parameters
+        const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
+        
+        console.log("Fetching weather from:", apiUrl);
+        
+        const response = await fetch(apiUrl);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (!data.current || !data.hourly || !data.daily) {
+          throw new Error("Invalid weather data received");
+        }
+        
+        // Process the data
+        const weatherData = {
+          current: {
+            temp: Math.round(data.current.temperature_2m),
+            humidity: data.current.relative_humidity_2m,
+            rain: data.current.precipitation,
+            weatherCode: data.current.weather_code
+          },
+          hourly: [],
+          daily: []
+        };
+        
+        // Process hourly data (next 6 hours)
+        const now = new Date();
+        const currentHour = now.getHours();
+        
+        for (let i = 0; i < 6; i++) {
+          const hourIndex = currentHour + i;
+          if (hourIndex < data.hourly.time.length) {
+            weatherData.hourly.push({
+              time: data.hourly.time[hourIndex].split("T")[1].substring(0, 5),
+              temp: Math.round(data.hourly.temperature_2m[hourIndex]),
+              code: data.hourly.weather_code[hourIndex]
+            });
+          }
+        }
+        
+        // Process daily data (7 days)
+        for (let i = 0; i < Math.min(7, data.daily.time.length); i++) {
+          const date = new Date(data.daily.time[i]);
+          const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          weatherData.daily.push({
+            day: days[date.getDay()],
+            high: Math.round(data.daily.temperature_2m_max[i]),
+            low: Math.round(data.daily.temperature_2m_min[i]),
+            code: data.daily.weather_code[i]
+          });
+        }
+        
+        // Get city name
+        const cityName = await getCityName(lat, lon);
+        
+        // Update UI
+        updateWeatherUI(weatherData, cityName);
+        
+        console.log("Weather data loaded successfully");
+        
+      } catch (error) {
+        console.error("Weather API error:", error);
+        
+        // Fallback to demo data
+        updateWeatherUI(demoWeatherData, "Farm Location (Demo)");
+        alertEl.textContent = "Using demo data";
+        updatedAtEl.textContent = "API failed - demo mode";
+      }
+    }
+
+    // Update weather UI
+    function updateWeatherUI(weatherData, location) {
+      // Update current weather
+      tempEl.textContent = weatherData.current.temp;
+      humidityEl.textContent = weatherData.current.humidity + "%";
+      rainingEl.textContent = weatherData.current.rain > 0 ? "YES" : "NO";
+      mainIconEl.textContent = weatherEmoji(weatherData.current.weatherCode);
+      alertEl.textContent = weatherData.current.rain > 0 ? 
+        "Rain expected 🌧️" : 
+        "Clear weather ✅";
+      
+      // Update location
+      cityEl.textContent = location;
+      forecastLocationEl.textContent = location;
+      
+      // Update hourly forecast
+      hourlyEl.innerHTML = "";
+      weatherData.hourly.forEach(hour => {
+        const hourEl = document.createElement("div");
+        hourEl.className = "hour";
+        hourEl.innerHTML = `
+          <div class="t">${formatTime(hour.time)}</div>
+          <div class="icon">${weatherEmoji(hour.code)}</div>
+          <div class="deg">${hour.temp}°</div>
+        `;
+        hourlyEl.appendChild(hourEl);
+      });
+      
+      // Update 7-day forecast
+      forecastDaysEl.innerHTML = "";
+      weatherData.daily.forEach(day => {
+        const dayEl = document.createElement("div");
+        dayEl.className = "forecast-day";
+        dayEl.innerHTML = `
+          <div class="day">${day.day}</div>
+          <div class="icon">${weatherEmoji(day.code)}</div>
+          <div class="temp-range">
+            <span class="high">${day.high}°</span> / 
+            <span class="low">${day.low}°</span>
+          </div>
+        `;
+        forecastDaysEl.appendChild(dayEl);
+      });
+      
+      // Update timestamp
+      updatedAtEl.textContent = `Updated: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    // Get current location
+    function getCurrentLocation() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Geolocation not supported"));
+          return;
+        }
+        
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            resolve({
+              lat: position.coords.latitude,
+              lon: position.coords.longitude
+            });
+          },
+          (error) => {
+            reject(error);
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 8000,
+            maximumAge: 600000
+          }
+        );
+      });
+    }
+
+    // Start weather service
+    async function startWeatherService() {
+      try {
+        console.log("Starting weather service...");
+        alertEl.textContent = "Detecting location...";
+        
+        const location = await getCurrentLocation();
+        console.log("Location found:", location);
+        
+        await loadWeather(location.lat, location.lon);
+        
+      } catch (error) {
+        console.log("Location error:", error.message);
+        
+        // Use default location (London)
+        alertEl.textContent = "Using default location";
+        cityEl.textContent = "London, UK";
+        
+        await loadWeather(51.5074, -0.1278);
+      }
+    }
+
+    // GPS fallback button
+    gpsFallbackBtn.addEventListener('click', () => {
+      console.log("Using default location");
+      alertEl.textContent = "Using London, UK";
+      loadWeather(51.5074, -0.1278);
+    });
+
+    // Start weather on load
+    startWeatherService();
+
+    // ===============================
+    // CROP GUIDE ENHANCEMENTS
+    // ===============================
+    
+    // Function to animate crop cards on page load
+    function animateCropCards() {
+      const cropCards = document.querySelectorAll('.crop-card');
+      cropCards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+          card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0)';
+        }, 100 * index);
+      });
+    }
+
+    // Animate crop cards when crop page is shown
+    document.addEventListener('DOMContentLoaded', () => {
+      // Listen for page changes
+      const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+          if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+            if (cropPage.classList.contains('active')) {
+              animateCropCards();
+            }
+          }
+        });
+      });
+      
+      observer.observe(cropPage, { attributes: true });
+    });
+
+    // ===============================
+    // EXISTING PUMP CONTROL SYSTEM
+    // ===============================
+    
+    // Water Pump elements
+    const waterPumpStatusEl = document.getElementById("waterPumpStatus");
+    const waterPumpStatusDotEl = document.getElementById("waterPumpStatusDot");
+    const waterTimerValueEl = document.getElementById("waterTimerValue");
+    const waterTimerDisplayEl = document.getElementById("waterTimerDisplay");
+    const waterStopBtn = document.getElementById("waterStopBtn");
+    const waterStartBtn = document.getElementById("waterStartBtn");
+    const waterMinusBtn = document.getElementById("waterMinusBtn");
+    const waterPlusBtn = document.getElementById("waterPlusBtn");
+    const waterPresetBtns = document.querySelectorAll('.water-pump .preset-btn');
+
+    // Fertilizer Pump elements
+    const fertPumpStatusEl = document.getElementById("fertPumpStatus");
+    const fertPumpStatusDotEl = document.getElementById("fertPumpStatusDot");
+    const fertTimerValueEl = document.getElementById("fertTimerValue");
+    const fertTimerDisplayEl = document.getElementById("fertTimerDisplay");
+    const fertStopBtn = document.getElementById("fertStopBtn");
+    const fertStartBtn = document.getElementById("fertStartBtn");
+    const fertMinusBtn = document.getElementById("fertMinusBtn");
+    const fertPlusBtn = document.getElementById("fertPlusBtn");
+    const fertPresetBtns = document.querySelectorAll('.fert-pump .preset-btn');
+
+    // pH Sensor elements
+    const phValueEl = document.getElementById("phValue");
+    const phStatusEl = document.getElementById("phStatus");
+    const phStatusDotEl = document.getElementById("phStatusDot");
+    const phIndicatorEl = document.getElementById("phIndicator");
+    const phRefreshBtn = document.getElementById("phRefresh");
+    const phLastUpdatedEl = document.getElementById("phLastUpdated");
+    const phSourceEl = document.getElementById("phSource");
+
+    // Water Resource elements
+    const waterDialCircle = document.getElementById("waterDialCircle");
+    const waterDialValue = document.getElementById("waterDialValue");
+    const waterDialPercentage = document.getElementById("waterDialPercentage");
+    const waterLevelStatusEl = document.getElementById("waterLevelStatus");
+    const waterLevelDotEl = document.getElementById("waterLevelDot");
+    const waterDetailsBtn = document.getElementById("waterDetailsBtn");
+    const waterRefillBtn = document.getElementById("waterRefillBtn");
+
+    // Fertilizer Resource elements
+    const fertDialCircle = document.getElementById("fertDialCircle");
+    const fertDialValue = document.getElementById("fertDialValue");
+    const fertDialPercentage = document.getElementById("fertDialPercentage");
+    const fertLevelStatusEl = document.getElementById("fertLevelStatus");
+    const fertLevelDotEl = document.getElementById("fertLevelDot");
+    const fertDetailsBtn = document.getElementById("fertDetailsBtn");
+    const fertRefillBtn = document.getElementById("fertRefillBtn");
+
+    // ===============================
+    // PUMP TIMER CLASS
+    // ===============================
+    class PumpTimer {
+      constructor(timerValueEl, timerDisplayEl, statusEl, statusDotEl, startBtn, stopBtn, dialMeter, consumptionRate) {
+        this.timerValueEl = timerValueEl;
+        this.timerDisplayEl = timerDisplayEl;
+        this.statusEl = statusEl;
+        this.statusDotEl = statusDotEl;
+        this.startBtn = startBtn;
+        this.stopBtn = stopBtn;
+        this.dialMeter = dialMeter;
+        this.consumptionRate = consumptionRate;
+        
+        this.totalSeconds = 10 * 60;
+        this.remainingSeconds = 10 * 60;
+        this.isRunning = false;
+        this.interval = null;
+        
+        this.updateDisplay();
+        this.updateStatus();
+      }
+      
+      formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      }
+      
+      updateDisplay() {
+        this.timerValueEl.textContent = this.formatTime(this.remainingSeconds);
+        
+        if (this.isRunning) {
+          this.timerDisplayEl.classList.add('timer-running');
+          this.timerDisplayEl.classList.remove('timer-stopped');
+        } else if (this.remainingSeconds < this.totalSeconds) {
+          this.timerDisplayEl.classList.add('timer-stopped');
+          this.timerDisplayEl.classList.remove('timer-running');
+        } else {
+          this.timerDisplayEl.classList.remove('timer-running', 'timer-stopped');
+        }
+      }
+      
+      updateStatus() {
+        if (this.isRunning) {
+          this.statusEl.textContent = 'RUNNING';
+          this.statusDotEl.className = 'status-dot active';
+          this.startBtn.disabled = true;
+          this.stopBtn.disabled = false;
+        } else if (this.remainingSeconds < this.totalSeconds) {
+          this.statusEl.textContent = 'STOPPED';
+          this.statusDotEl.className = 'status-dot stopped';
+          this.startBtn.disabled = false;
+          this.stopBtn.disabled = true;
+        } else {
+          this.statusEl.textContent = 'IDLE';
+          this.statusDotEl.className = 'status-dot idle';
+          this.startBtn.disabled = false;
+          this.stopBtn.disabled = true;
+        }
+      }
+      
+      start() {
+        if (this.isRunning) return;
+        
+        if (this.dialMeter.getRemaining() <= 0) {
+          alert(`Not enough ${this.dialMeter.options.unit} remaining! Please refill the tank.`);
+          return;
+        }
+        
+        this.isRunning = true;
+        this.updateStatus();
+        
+        this.interval = setInterval(() => {
+          if (this.remainingSeconds > 0) {
+            this.remainingSeconds--;
+            this.updateDisplay();
+            
+            if (this.remainingSeconds % 10 === 0) {
+              const consumption = this.consumptionRate / 6;
+              this.dialMeter.consume(consumption);
+              
+              if (this.dialMeter.getRemaining() <= 0) {
+                this.stop();
+                alert(`Tank empty! ${this.dialMeter.options.type === 'water' ? 'Water' : 'Fertilizer'} pump stopped.`);
+              }
+            }
+          } else {
+            this.stop();
+            this.complete();
+          }
+        }, 1000);
+      }
+      
+      stop() {
+        if (!this.isRunning) return;
+        
+        this.isRunning = false;
+        clearInterval(this.interval);
+        this.updateStatus();
+      }
+      
+      complete() {
+        this.isRunning = false;
+        this.updateStatus();
+        this.dialMeter.consume(this.consumptionRate * 0.5);
+        
+        this.timerDisplayEl.style.animation = 'none';
+        setTimeout(() => {
+          this.timerDisplayEl.style.animation = 'pulse-bg 0.5s 3';
+        }, 10);
+        
+        console.log("Pump timer completed!");
+      }
+      
+      addTime(minutes) {
+        const secondsToAdd = minutes * 60;
+        this.remainingSeconds += secondsToAdd;
+        this.totalSeconds += secondsToAdd;
+        this.updateDisplay();
+      }
+      
+      subtractTime(minutes) {
+        const secondsToSubtract = minutes * 60;
+        const newSeconds = this.remainingSeconds - secondsToSubtract;
+        const newTotal = this.totalSeconds - secondsToSubtract;
+        
+        if (newSeconds >= 60 && newTotal >= 60) {
+          this.remainingSeconds = newSeconds;
+          this.totalSeconds = newTotal;
+          this.updateDisplay();
+        }
+      }
+      
+      setTime(minutes) {
+        if (minutes < 1) minutes = 1;
+        this.totalSeconds = minutes * 60;
+        this.remainingSeconds = minutes * 60;
+        if (!this.isRunning) {
+          this.updateDisplay();
+        }
+      }
+    }
+
+    // ===============================
+    // CLEAN DIAL METER CLASS
+    // ===============================
+    class CleanDialMeter {
+      constructor(circleElement, valueElement, percentageElement, statusElement, statusDotElement, options = {}) {
+        this.circleElement = circleElement;
+        this.valueElement = valueElement;
+        this.percentageElement = percentageElement;
+        this.statusElement = statusElement;
+        this.statusDotElement = statusDotElement;
+        
+        this.options = {
+          unit: 'L',
+          capacity: 100,
+          currentValue: 75,
+          warningThreshold: 30,
+          criticalThreshold: 15,
+          color: '#3b82f6',
+          type: 'water',
+          ...options
+        };
+        
+        this.radius = 70;
+        this.circumference = 2 * Math.PI * this.radius;
+        this.circleElement.style.strokeDasharray = this.circumference;
+        
+        this.updateDisplay();
+      }
+      
+      updateValue(newValue) {
+        this.options.currentValue = Math.max(0, Math.min(this.options.capacity, newValue));
+        this.updateDisplay();
+        return this.options.currentValue;
+      }
+      
+      updatePercentage(newPercentage) {
+        const newValue = (newPercentage / 100) * this.options.capacity;
+        return this.updateValue(newValue);
+      }
+      
+      updateDisplay() {
+        const percentage = (this.options.currentValue / this.options.capacity) * 100;
+        const offset = this.circumference - (percentage / 100) * this.circumference;
+        
+        this.circleElement.style.strokeDashoffset = offset;
+        this.valueElement.textContent = `${Math.round(percentage)}%`;
+        this.percentageElement.textContent = `${Math.round(this.options.currentValue)} ${this.options.unit}`;
+        
+        this.updateStatus(percentage);
+        return percentage;
+      }
+      
+      updateStatus(percentage) {
+        this.statusDotElement.className = "level-dot";
+        
+        if (percentage <= this.options.criticalThreshold) {
+          this.statusElement.textContent = 'CRITICAL';
+          this.statusDotElement.classList.add('critical');
+          this.statusElement.style.color = '#ef4444';
+        } else if (percentage <= this.options.warningThreshold) {
+          this.statusElement.textContent = 'LOW';
+          this.statusDotElement.classList.add('low');
+          this.statusElement.style.color = '#f59e0b';
+        } else {
+          this.statusElement.textContent = 'GOOD';
+          this.statusDotElement.classList.add('good');
+          this.statusElement.style.color = '#22c55e';
+        }
+      }
+      
+      simulateSensorReading() {
+        const fluctuation = (Math.random() - 0.5) * 4;
+        const newPercentage = Math.max(5, Math.min(100, 
+          (this.options.currentValue / this.options.capacity) * 100 + fluctuation
+        ));
+        
+        return this.updatePercentage(newPercentage);
+      }
+      
+      refill() {
+        return this.updateValue(this.options.capacity);
+      }
+      
+      consume(amount) {
+        return this.updateValue(Math.max(0, this.options.currentValue - amount));
+      }
+      
+      getPercentage() {
+        return (this.options.currentValue / this.options.capacity) * 100;
+      }
+      
+      getRemaining() {
+        return this.options.currentValue;
+      }
+    }
+
+    // ===============================
+    // pH SENSOR CLASS
+    // ===============================
+    class PhSensor {
+      constructor() {
+        this.currentPh = 7.2;
+        this.lastUpdated = new Date();
+        this.dataSource = "Sensor Simulation";
+        this.isSimulating = true;
+        
+        this.updateDisplay();
+      }
+      
+      updatePhValue(newPh) {
+        newPh = Math.max(0, Math.min(14, parseFloat(newPh)));
+        
+        this.currentPh = newPh;
+        this.lastUpdated = new Date();
+        this.dataSource = "pH Sensor";
+        this.isSimulating = false;
+        
+        this.updateDisplay();
+        return this.currentPh;
+      }
+      
+      simulateReading() {
+        const variation = (Math.random() - 0.5) * 0.4;
+        const newPh = Math.max(6.0, Math.min(8.0, 7.0 + variation));
+        
+        this.currentPh = parseFloat(newPh.toFixed(1));
+        this.lastUpdated = new Date();
+        this.dataSource = "Sensor Simulation";
+        this.isSimulating = true;
+        
+        this.updateDisplay();
+        return this.currentPh;
+      }
+      
+      getPhStatus(ph) {
+        if (ph < 6.5) return { status: "Acidic", color: "acidic" };
+        if (ph > 7.5) return { status: "Alkaline", color: "alkaline" };
+        return { status: "Neutral", color: "neutral" };
+      }
+      
+      calculateIndicatorPosition(ph) {
+        const percentage = (ph / 14) * 100;
+        return `${percentage}%`;
+      }
+      
+      updateDisplay() {
+        const ph = this.currentPh;
+        const status = this.getPhStatus(ph);
+        
+        phValueEl.textContent = ph.toFixed(1);
+        phStatusEl.textContent = status.status;
+        phStatusDotEl.className = "ph-status-dot";
+        phStatusDotEl.classList.add(status.color);
+        phIndicatorEl.style.left = this.calculateIndicatorPosition(ph);
+        
+        const timeStr = this.lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        phLastUpdatedEl.textContent = timeStr;
+        phSourceEl.textContent = this.dataSource;
+      }
+    }
+
+    // ===============================
+    // CREATE INSTANCES
+    // ===============================
+    const waterDial = new CleanDialMeter(
+      waterDialCircle,
+      waterDialValue,
+      waterDialPercentage,
+      waterLevelStatusEl,
+      waterLevelDotEl,
+      {
+        unit: 'Liters',
+        capacity: 100,
+        currentValue: 75,
+        warningThreshold: 30,
+        criticalThreshold: 15,
+        color: '#3b82f6',
+        type: 'water'
+      }
+    );
+    
+    const fertilizerDial = new CleanDialMeter(
+      fertDialCircle,
+      fertDialValue,
+      fertDialPercentage,
+      fertLevelStatusEl,
+      fertLevelDotEl,
+      {
+        unit: 'Liters',
+        capacity: 100,
+        currentValue: 60,
+        warningThreshold: 40,
+        criticalThreshold: 20,
+        color: '#22c55e',
+        type: 'fertilizer'
+      }
+    );
+
+    const waterPumpTimer = new PumpTimer(
+      waterTimerValueEl,
+      waterTimerDisplayEl,
+      waterPumpStatusEl,
+      waterPumpStatusDotEl,
+      waterStartBtn,
+      waterStopBtn,
+      waterDial,
+      2.5
+    );
+    
+    const fertPumpTimer = new PumpTimer(
+      fertTimerValueEl,
+      fertTimerDisplayEl,
+      fertPumpStatusEl,
+      fertPumpStatusDotEl,
+      fertStartBtn,
+      fertStopBtn,
+      fertilizerDial,
+      1.2
+    );
+
+    const phSensor = new PhSensor();
+
+    // ===============================
+    // EVENT LISTENERS
+    // ===============================
+    waterStartBtn.addEventListener('click', () => waterPumpTimer.start());
+    waterStopBtn.addEventListener('click', () => waterPumpTimer.stop());
+    waterMinusBtn.addEventListener('click', () => waterPumpTimer.subtractTime(1));
+    waterPlusBtn.addEventListener('click', () => waterPumpTimer.addTime(1));
+    
+    waterPresetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const minutes = parseInt(btn.dataset.minutes);
+        waterPumpTimer.setTime(minutes);
+        waterPresetBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    fertStartBtn.addEventListener('click', () => fertPumpTimer.start());
+    fertStopBtn.addEventListener('click', () => fertPumpTimer.stop());
+    fertMinusBtn.addEventListener('click', () => fertPumpTimer.subtractTime(1));
+    fertPlusBtn.addEventListener('click', () => fertPumpTimer.addTime(1));
+    
+    fertPresetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const minutes = parseInt(btn.dataset.minutes);
+        fertPumpTimer.setTime(minutes);
+        fertPresetBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    phRefreshBtn.addEventListener('click', () => {
+      phSensor.simulateReading();
+      phRefreshBtn.textContent = "⟳ UPDATING...";
+      setTimeout(() => {
+        phRefreshBtn.textContent = "⟳ REFRESH";
+      }, 1000);
+    });
+
+    waterDetailsBtn.addEventListener('click', () => {
+      const percentage = waterDial.getPercentage();
+      const details = `Water Reservoir Status:
+        • Remaining: ${Math.round(waterDial.getRemaining())}L
+        • Percentage: ${Math.round(percentage)}%
+        • Capacity: ${waterDial.options.capacity}L
+        • Status: ${waterLevelStatusEl.textContent}
+        • Pump Status: ${waterPumpStatusEl.textContent}
+        • Pump Timer: ${waterPumpTimer.formatTime(waterPumpTimer.remainingSeconds)}`;
+      
+      alert(details);
+    });
+
+    waterRefillBtn.addEventListener('click', () => {
+      const refill = confirm("Refill water reservoir to 100L?");
+      if (refill) {
+        waterDial.refill();
+        waterRefillBtn.innerHTML = '<span>✓ REFILLED</span>';
+        waterRefillBtn.style.background = 'linear-gradient(135deg, rgba(34,197,94,0.2), rgba(34,197,94,0.1))';
+        setTimeout(() => {
+          waterRefillBtn.innerHTML = '<span>🔄 Refill</span>';
+          waterRefillBtn.style.background = '';
+        }, 1500);
+      }
+    });
+
+    fertDetailsBtn.addEventListener('click', () => {
+      const percentage = fertilizerDial.getPercentage();
+      const details = `Fertilizer Tank Status:
+        • Remaining: ${Math.round(fertilizerDial.getRemaining())}L
+        • Percentage: ${Math.round(percentage)}%
+        • Capacity: ${fertilizerDial.options.capacity}L
+        • Status: ${fertLevelStatusEl.textContent}
+        • Pump Status: ${fertPumpStatusEl.textContent}
+        • Pump Timer: ${fertPumpTimer.formatTime(fertPumpTimer.remainingSeconds)}`;
+      
+      alert(details);
+    });
+
+    fertRefillBtn.addEventListener('click', () => {
+      const refill = confirm("Refill fertilizer tank to 100L?");
+      if (refill) {
+        fertilizerDial.refill();
+        fertRefillBtn.innerHTML = '<span>✓ REFILLED</span>';
+        fertRefillBtn.style.background = 'linear-gradient(135deg, rgba(34,197,94,0.2), rgba(34,197,94,0.1))';
+        setTimeout(() => {
+          fertRefillBtn.innerHTML = '<span>🔄 Refill</span>';
+          fertRefillBtn.style.background = '';
+        }, 1500);
+      }
+    });
+
+    // ===============================
+    // SENSOR SIMULATION
+    // ===============================
+    function simulateSensorUpdates() {
+      setInterval(() => {
+        waterDial.simulateSensorReading();
+        fertilizerDial.simulateSensorReading();
+      }, 30000);
+      
+      setInterval(() => {
+        phSensor.simulateReading();
+      }, 30000);
+    }
+
+    // ===============================
+    // INITIALIZE APP
+    // ===============================
+    waterPresetBtns[1].classList.add('active');
+    fertPresetBtns[2].classList.add('active');
+    simulateSensorUpdates();
+    
+    console.log("BHOOMI-SETU - Smart Farm Dashboard Ready!");
+
+  </script>
+
+</body>
+</html>

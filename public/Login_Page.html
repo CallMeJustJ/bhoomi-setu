@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BHOOMI-SETU | Smart Farm Login</title>
+
+  <style>
+    :root{
+      --blue1:#2b7fc0;
+      --blue2:#1f5f94;
+      --glass: rgba(255,255,255,0.12);
+      --card: rgba(255,255,255,0.92);
+      --border: rgba(255,255,255,0.25);
+      --shadow: 0 18px 40px rgba(0,0,0,0.35);
+      --text:#0b1d2a;
+      --muted:#5a6b77;
+      --green:#22c55e;
+      --red:#ef4444;
+      --blue:#3b82f6;
+      --yellow:#f59e0b;
+      --purple:#8b5cf6;
+      --orange:#f97316;
+      --radius:22px;
+    }
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body{
+      min-height:100vh;
+      padding:22px;
+      background:
+        linear-gradient(180deg, rgba(10,40,60,0.72), rgba(10,40,60,0.55)),
+        url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1800&q=60");
+      background-size:cover;
+      background-position:center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .main-title {
+      text-align: center;
+      margin-bottom: 30px;
+      width: 100%;
+      animation: fadeInDown 1s ease-out;
+    }
+
+    .main-title h1 {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: white;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      letter-spacing: 2px;
+      margin: 0;
+      padding: 10px 0;
+      background: linear-gradient(135deg, #f59e0b, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+
+    .main-title h1::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 4px;
+      background: linear-gradient(90deg, #f59e0b, #3b82f6);
+      border-radius: 2px;
+    }
+
+    .main-title .subtitle {
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .login-card {
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      padding: 32px 28px;
+      width: 440px;
+      max-width: 94vw;
+      margin: 0 auto;
+      border: 1px solid rgba(255,255,255,0.3);
+      transition: transform 0.2s ease;
+    }
+
+    .login-card h2 {
+      font-size: 28px;
+      font-weight: 900;
+      color: #0d2b3a;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .input-group {
+      margin-bottom: 22px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1e3a4d;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 14px 18px;
+      background: rgba(15,23,42,0.05);
+      border: 1.5px solid rgba(0,0,0,0.1);
+      border-radius: 28px;
+      font-size: 16px;
+      font-weight: 500;
+      transition: all 0.2s;
+      outline: none;
+      color: #0b1d2a;
+    }
+
+    .input-group input:focus {
+      border-color: #3b82f6;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    }
+
+    .login-btn {
+      background: linear-gradient(135deg, #f59e0b, #3b82f6);
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 44px;
+      font-size: 18px;
+      font-weight: 900;
+      color: white;
+      cursor: pointer;
+      transition: all 0.25s;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      letter-spacing: 1px;
+      margin-top: 10px;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 25px rgba(0,0,0,0.25);
+    }
+
+    .toggle-link {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 14px;
+      color: var(--blue1);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .error-msg {
+      background: rgba(239,68,68,0.15);
+      color: #b91c1c;
+      padding: 12px;
+      border-radius: 28px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 20px;
+      display: none;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="main-title">
+  <h1>BHOOMI-SETU</h1>
+  <div class="subtitle">Barns Health Observation Operation Moisture Information Storage Environment Timing Use</div>
+</div>
+
+<div class="login-card">
+  <h2 id="formTitle">🌾 Welcome Back</h2>
+
+  <!-- Login Form -->
+  <form id="loginForm">
+    <div class="input-group">
+      <label>👨‍🌾 Username</label>
+      <input type="text" id="loginUsername" placeholder="Choose a username" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>🔒 Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••">
+    </div>
+    <button type="submit" class="login-btn" id="submitBtn">🌱 ACCESS DASHBOARD</button>
+    <div id="loginErrorMsg" class="error-msg"></div>
+  </form>
+
+  <!-- Register Form (hidden initially) -->
+  <form id="registerForm" style="display: none;">
+    <div class="input-group">
+      <label>👨‍🌾 Username</label>
+      <input type="text" id="regUsername" placeholder="Choose a username">
+    </div>
+    <div class="input-group">
+      <label>🔒 Password</label>
+      <input type="password" id="regPassword" placeholder="••••••••">
+    </div>
+    <button type="submit" class="login-btn">📝 REGISTER</button>
+    <div id="regErrorMsg" class="error-msg"></div>
+  </form>
+
+  <div class="toggle-link" id="toggleLink">🔐 New farmer? Register here</div>
+</div>
+
+<script>
+  const backendUrl = '';
+  let isLoginMode = true;
+
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const toggleLink = document.getElementById('toggleLink');
+  const formTitle = document.getElementById('formTitle');
+  const submitBtn = document.getElementById('submitBtn');
+
+  // Toggle between Login and Register
+  toggleLink.addEventListener('click', () => {
+    isLoginMode = !isLoginMode;
+    if (isLoginMode) {
+      loginForm.style.display = 'block';
+      registerForm.style.display = 'none';
+      formTitle.textContent = '🌾 Welcome Back';
+      toggleLink.textContent = '🔐 New farmer? Register here';
+      submitBtn.textContent = '🌱 ACCESS DASHBOARD';
+    } else {
+      loginForm.style.display = 'none';
+      registerForm.style.display = 'block';
+      formTitle.textContent = '📝 Create Account';
+      toggleLink.textContent = '◀ Back to Login';
+    }
+    // Clear errors
+    document.getElementById('loginErrorMsg').style.display = 'none';
+    document.getElementById('regErrorMsg').style.display = 'none';
+  });
+
+  // Login handler
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+    const errorDiv = document.getElementById('loginErrorMsg');
+
+    if (!username || !password) {
+      errorDiv.textContent = '❌ Please fill both fields.';
+      errorDiv.style.display = 'block';
+      return;
+    }
+
+    try {
+      const response = await fetch(`${backendUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await response.json();
+      if (response.ok) {
+        localStorage.setItem('token', data.token);
+        window.location.href = 'Main_website.html';
+      } else {
+        errorDiv.textContent = data.error || 'Login failed.';
+        errorDiv.style.display = 'block';
+      }
+    } catch (err) {
+      errorDiv.textContent = 'Cannot connect to backend. Please try again later.';
+      errorDiv.style.display = 'block';
+      console.error(err);
+    }
+  });
+
+  // Register handler
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('regUsername').value.trim();
+    const password = document.getElementById('regPassword').value.trim();
+    const errorDiv = document.getElementById('regErrorMsg');
+
+    if (!username || !password) {
+      errorDiv.textContent = '❌ Please fill both fields.';
+      errorDiv.style.display = 'block';
+      return;
+    }
+
+    try {
+      const response = await fetch(`${backendUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await response.json();
+      if (response.ok) {
+        // Auto-login after registration
+        localStorage.setItem('token', data.token);
+        window.location.href = 'Main_website.html';
+      } else {
+        errorDiv.textContent = data.error || 'Registration failed.';
+        errorDiv.style.display = 'block';
+      }
+    } catch (err) {
+      errorDiv.textContent = 'Cannot connect to backend.';
+      errorDiv.style.display = 'block';
+      console.error(err);
+    }
+  });
+</script>
+</body>
+</html>
